@@ -181,7 +181,10 @@
       accPasswordAgain: 'Password again',
       accPasswordsDiffer: "The passwords entered don't match!",
       accHuman: "Prove you're a human!",
-      accHumanWrong: 'Wrong answer. Please try again.',
+      accNope1: 'Nope.',
+      accNope2: 'Nuh-uh',
+      accNope3: 'False',
+      accNope4: 'Not really..',
       accEmailFailed: 'The email could not be sent. Please try again later.',
       accTooMany: 'Too many emails were sent. Please wait a while and try again.',
       accEmailInvalid: 'This email address is not accepted.',
@@ -652,9 +655,12 @@
     if (e.target.closest('[data-back]')) goBack();
   });
 
-  // Dialogs close when you click outside them.
+  // Dialogs close when you click outside them. The press must start outside too,
+  // so selecting text inside and releasing the mouse outside keeps the dialog open.
   document.querySelectorAll('dialog').forEach(function (d) {
-    d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+    var pressedOutside = false;
+    d.addEventListener('pointerdown', function (e) { pressedOutside = e.target === d; });
+    d.addEventListener('click', function (e) { if (e.target === d && pressedOutside) d.close(); pressedOutside = false; });
     d.addEventListener('close', function () { document.documentElement.classList.remove('no-scroll'); });
   });
   function openDialog(d) {

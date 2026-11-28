@@ -98,7 +98,10 @@
   document.querySelectorAll('[data-open-privacy]').forEach(function (el) { el.addEventListener('click', function () { open('privacy-dialog'); }); });
   document.querySelectorAll('[data-close]').forEach(function (el) { el.addEventListener('click', function () { $(el.dataset.close).close(); }); });
   ['account-dialog', 'privacy-dialog'].forEach(function (id) {
-    $(id).addEventListener('click', function (event) { if (event.target === $(id)) $(id).close(); });
+    // Close only when the press also started outside, so a text selection dragged out keeps it open.
+    var pressedOutside = false;
+    $(id).addEventListener('pointerdown', function (event) { pressedOutside = event.target === $(id); });
+    $(id).addEventListener('click', function (event) { if (event.target === $(id) && pressedOutside) $(id).close(); pressedOutside = false; });
   });
   $('btn-account').addEventListener('click', function () { open('account-dialog'); });
   var SUBMIT = { login: 'accSignIn', signup: 'accCreate', reset: 'accSendReset', resend: 'accResend' };
@@ -123,6 +126,7 @@
     $('account-human-field').hidden = value !== 'signup';
     $('account-human').required = value === 'signup';
     newSum();
+    humanError(false);
     drawMode();
     status(null);
   }
@@ -140,6 +144,13 @@
     $('account-human-sum').textContent = left + ' + ' + right + ' =';
     $('account-human').value = '';
   }
+  // A wrong sum shows the next of four short replies beside the box, so nothing else moves.
+  var NOPE = ['accNope1', 'accNope2', 'accNope3', 'accNope4'], nopeIndex = 0;
+  function humanError(show) {
+    $('account-human-error').textContent = show ? tr(NOPE[nopeIndex]) : '';
+    if (show) nopeIndex = (nopeIndex + 1) % NOPE.length;
+  }
+  $('account-human').addEventListener('input', function () { humanError(false); });
   document.querySelectorAll('[data-account-mode]').forEach(function (el) { el.addEventListener('click', function () { setMode(el.dataset.accountMode); }); });
   $('account-switch').addEventListener('click', function () { setMode(mode === 'login' ? 'signup' : 'login'); });
   function hideDelete() { $('account-delete').hidden = true; $('account-delete-open').hidden = false; $('account-delete-password').value = ''; }
@@ -396,7 +407,8 @@
     var action = mode;
     if (action === 'signup') {
       if (passwordsDiffer() || $('account-password2').value === '') { $('account-password-mismatch').hidden = false; $('account-password2').focus(); return; }
-      if ($('account-human').value.trim() !== sumAnswer) { status('accHumanWrong'); newSum(); $('account-human').focus(); return; }
+      if ($('account-human').value.trim() !== sumAnswer) { humanError(true); newSum(); $('account-human').focus(); return; }
+      humanError(false);
     }
     var password = $('account-password').value;
     $('account-password').value = ''; $('account-password2').value = '';
